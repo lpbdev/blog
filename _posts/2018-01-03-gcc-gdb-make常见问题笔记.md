@@ -87,6 +87,7 @@ gcc从4.6版本开始，已经可以直接链接.dll文件，不需要别的软�
 
 
 ## gdb 命令缩写
+
 ```Bash
 info i
 breakpoints bre
@@ -95,4 +96,42 @@ breakpoints bre
 ## make
 
 make似乎会自动判定目标文件是否存在及其最新的时间，以此来判定make是否已经完成，而不是文件的内容。
+
+## gdb 如何反向执行程序
+
+想逐步倒退看细节：用 record + reverse-step/next，但要留意它对多线程和 AVX 指令的限制。
+
+everse Debugging）** 和**检查点（Checkpoint）** 两种机制来“回到过去”。不过，它们都有各自的前提条件和限制。
+
+### 🎯 方案一：反向调试（反向执行程序）
+
+这是最接近你直觉中“回退”的方式，GDB 会“反向执行”已运行的指令，让变量、寄存器回到之前的状态[\-4](https://doc.guix.gnu.org/gdb/16.3/en/html_node/Reverse-Execution.html#index-execute-forward-or-backward-in-time)[\-8](http://lavica.fesb.hr/cgi-bin/info2html?(gdb)Reverse%2520Execution)。
+
+**核心操作流程：**
+
+1.  **开启记录**：在运行程序前或过程中，使用 `record` 命令开始记录执行历史[\-1](https://developers.redhat.com/articles/2024/08/08/using-gdb-time-travel#1)[\-6](https://chromium.journaldev.googlesource.com/native_client/nacl-gdb/+/452e44c9beabc03210c043da09f3181fb40b7924%5E%21/gdb#15)。
+2.  **反向执行**：程序暂停后，使用专门的反向命令：
+    
+    -   `reverse-continue` (`rc`)：反向运行直到命中下一个断点或信号[\-4](https://doc.guix.gnu.org/gdb/16.3/en/html_node/Reverse-Execution.html#index-execute-forward-or-backward-in-time)[\-8](http://lavica.fesb.hr/cgi-bin/info2html?(gdb)Reverse%2520Execution)。
+    -   `reverse-step` (`rs`)：反向单步，会进入函数内部[\-1](https://developers.redhat.com/articles/2024/08/08/using-gdb-time-travel#1)[\-4](https://doc.guix.gnu.org/gdb/16.3/en/html_node/Reverse-Execution.html#index-execute-forward-or-backward-in-time)。
+    -   `reverse-next` (`rn`)：反向单步，跳过函数调用[\-1](https://developers.redhat.com/articles/2024/08/08/using-gdb-time-travel#1)[\-8](http://lavica.fesb.hr/cgi-bin/info2html?(gdb)Reverse%2520Execution)。
+
+**关键限制（使用前需注意）：**
+
+-   **资源消耗大**：默认仅记录最近 **20万** 条指令，可能会占用大量内存（官网示例称可能需 18GB）[\-1](https://developers.redhat.com/articles/2024/08/08/using-gdb-time-travel#1)。
+-   **多线程支持差**：**无法记录多线程程序**，强行使用会导致历史记录混乱[\-1](https://developers.redhat.com/articles/2024/08/08/using-gdb-time-travel#1)。
+-   **硬件指令限制**：在 x86\_64 上，若程序使用了 AVX、AVX2 等指令，GDB 可能无法记录并报错[\-1](https://developers.redhat.com/articles/2024/08/08/using-gdb-time-travel#1)。
+-   **性能开销**：因为是纯软件记录，运行速度会明显变慢[\-1](https://developers.redhat.com/articles/2024/08/08/using-gdb-time-travel#1)。
+
+### 📌 方案二：检查点（Checkpoint）
+
+如果你不需要一步步回退，只是想回到之前保存的某个状态，可以用这个方案。
+
+-   **用法**：在关键位置使用 `checkpoint` 命令保存快照。若后续调试走错了方向，用 `restart checkpoint-id` 即可瞬间恢复到保存时的状态[\-3](https://doc.guix.gnu.org/gdb/16.3/en/html_node/Checkpoint_002fRestart.html#A-Non_002dobvious-Benefit-of-Using-Checkpoints)。
+-   **特点**：恢复速度极快，适合在长时间的调试中设置多个“存档点”，避免每次都从头开始[\-3](https://doc.guix.gnu.org/gdb/16.3/en/html_node/Checkpoint_002fRestart.html#A-Non_002dobvious-Benefit-of-Using-Checkpoints)。
+
+### 💡 简单总结
+
+-   **想逐步倒退看细节**：用 `record` + `reverse-step/next`，但要留意它对多线程和 AVX 指令的限制。
+-   **只想回到之前的某个节点**：用 `checkpoint` + `restart`，简单直接。
 
