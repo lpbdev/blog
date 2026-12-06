@@ -1,5 +1,5 @@
 #!/bin/bash
-pacman -S --needed mingw-w64-ucrt-x86_64-clang                              \
+pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-clang                              \
     mingw-w64-ucrt-x86_64-cppcheck mingw-w64-ucrt-x86_64-doxygen            \
     mingw-w64-ucrt-x86_64-fzf mingw-w64-ucrt-x86_64-gcc                     \
     mingw-w64-ucrt-x86_64-gdb mingw-w64-ucrt-x86_64-graphviz                \
@@ -16,3 +16,15 @@ pacman -S --needed mingw-w64-ucrt-x86_64-clang                              \
     mingw-w64-ucrt-x86_64-global \
     ncdu neofetch openssh parallel procps-ng rsync tmux                     \
     tree unzip vim axel p7zip unzip tig git make colordiff                  \
+    mingw-w64-ucrt-x86_64-openblas64 \
+    mingw-w64-ucrt-x86_64-pyinstaller \
+    mingw-w64-ucrt-x86_64-pyqt5-sip  \
+    mingw-w64-ucrt-x86_64-python-matplotlib  \
+    mingw-w64-ucrt-x86_64-python-openpyxl \
+    mingw-w64-ucrt-x86_64-python-pandas  \
+    mingw-w64-ucrt-x86_64-python-plotly \
+    mingw-w64-ucrt-x86_64-python-pyqt5 \
+    mingw-w64-ucrt-x86_64-python-pyqtgraph \ 
+    mingw-w64-ucrt-x86_64-python-scipy \
+    mingw-w64-ucrt-x86_64-ripgrep  \
+

@@ -47,10 +47,9 @@ if !isdirectory(s:cache) | call mkdir(s:cache, 'p') | endif
 let &undodir = s:cache
 let g:netrw_home = s:cache
 
-set nobackup            "允许生成备份文件"
+set nobackup            "不允许生成备份文件"
 set nowritebackup
-set noswapfile          "允许生成swap文件"
-set autochdir
+set noswapfile          "不允许生成swap文件"
 
 set laststatus=2        " 显示状态栏
 set statusline+=%#ErrorMsg#\ [%{toupper(mode())}]
@@ -63,7 +62,8 @@ set statusline+=\ %Y\ \|
 set statusline+=\ %{&fileencoding}\ \|
 set statusline+=\ %{&fileformat}\ \|
 set statusline+=\ %{(&bomb?\",BOM\":\"NOBOM\")}\ \|
-set statusline+=\ %l/%L,%c\ (%p%%)
+set statusline+=\ %l/%L,%c\ (%p%%)\ \|
+
 
 if executable('rg')
   set grepprg=rg\ --vimgrep\ --no-heading\ --smart-case
@@ -73,9 +73,9 @@ endif
 " 使用 <leader>n 快速切换行号显示
 nnoremap <silent> <leader>n :set number!<CR>
 
-nnoremap <F6> :cnext<CR>
-nnoremap <F7> :cprevious<CR>
-nnoremap <F8> :cclose<CR>
+" Quickfix 跳转：]q 下一个，[q 上一个
+nnoremap <silent> ]q :cnext<CR>
+nnoremap <silent> [q :cprev<CR>
 
 nnoremap <leader>po :ptag <C-R><C-W><CR>
 nnoremap <leader>pc :pclose<CR>
@@ -95,14 +95,19 @@ endif
 call plug#begin()
 """"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
 Plug 'ludovicchabant/vim-gutentags' "符号索引 
-Plug 'skywind3000/gutentags_plus'
 
 let $GTAGSLABEL = 'native-pygments' " 'native'
 let $GTAGSCONF = expand('~/.gtags.conf')
-"let g:gutentags_ctags_executable = expand('~/Projects/bins/bin/universal-ctags')
-let g:gutentags_define_advanced_commands = 1
 let g:gutentags_project_root = ['.root', '.svn', '.git', '.hg', '.project']
-au BufRead,BufEnter * let g:gutentags_ctags_tagfile = &filetype.'.tags'
+
+augroup GutentagsTagfile
+    autocmd!
+    autocmd FileType * let b:gutentags_ctags_tagfile = &filetype . '.tags'
+    autocmd FileType c let b:gutentags_ctags_extra_args = ['--c-kinds=+px']
+    autocmd FileType cpp let b:gutentags_ctags_extra_args = ['--c++-kinds=+px']
+    autocmd FileType markdown let b:gutentags_ctags_extra_args = ['--markdown-kinds=+cs']
+augroup END
+
 let g:gutentags_modules = []
 if executable('ctags')
     let g:gutentags_modules += ['ctags']
@@ -120,18 +125,7 @@ if !isdirectory(s:vim_tags)                   "检测~/.cache/tags 不存在就�
    silent! call mkdir(s:vim_tags, 'p')
 endif
 
-let g:gutentags_ctags_extra_args  = ['--fields=+niazSl']
-
-if &filetype=='cpp'
-    let g:gutentags_ctags_extra_args += ['--c++-kinds=+px']
-endif
-if &filetype=='c'
-    let g:gutentags_ctags_extra_args += ['--c-kinds=+px']
-endif
-
-if &filetype=='fortran'
-    let g:gutentags_ctags_extra_args += ['--fortran-kinds=+imv']
-endif
+let g:gutentags_ctags_extra_args = ['--fields=+niazSl']
 
 " Get ctags version
 let g:ctags_version = system('ctags --version')[0:8]
@@ -139,14 +133,9 @@ let g:ctags_version = system('ctags --version')[0:8]
 " 如果使用 universal ctags 需要增加下面一行
 if g:ctags_version == "Universal"
     let g:gutentags_ctags_extra_args += ['--extras=+q', '--output-format=e-ctags']
-    if &filetype=='markdown'
-        let g:gutentags_ctags_extra_args += ['--markdown-kinds=+cs']
-    endif
 endif
 
 let g:gutentags_auto_add_gtags_cscope = 1 " 禁用 gutentags 自动加载 gtags 数据库的行为
-let g:gutentags_plus_switch = 1 "Change focus to quickfix window after search (optional).
-"Enable advanced commands: GutentagsToggleTrace, etc.
 let g:gutentags_define_advanced_commands = 1
 let g:gutentags_trace = 0 "调试程序
 
@@ -156,8 +145,8 @@ let g:ale_echo_msg_format = '[%linter%] %s [%severity%]'
 let g:ale_set_loclist = 1
 let g:ale_open_list = 0
 let g:ale_keep_list_window_open = 0
-let g:ale_lint_on_text_changed='always' "文件内容发生变化时不检查
-let g:ale_lint_on_enter = 1  "打开文件时不检查
+let g:ale_lint_on_text_changed='never' "文件内容发生变化时不检查
+let g:ale_lint_on_enter = 1  "打开文件时检查
 
 "使用clang对c和c++进行语法检查，对python使用pylint进行语法检查
 let g:ale_linters = {
@@ -165,6 +154,14 @@ let g:ale_linters = {
     \   'c': ['clang','cppcheck','gcc'],
     \   'python': ['pylint','flake8'],
     \}
+function! LinterStatus() abort
+    if !exists('*ale#statusline#Count')
+        return ''
+    endif
+    let l:counts = ale#statusline#Count(bufnr(''))
+    return l:counts.total == 0 ? 'OK' : printf('%dE %dW', l:counts.error, l:counts.warning)
+endfunction
+set statusline+=\ %{LinterStatus()}\ \|
         
 """"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
 Plug 'godlygeek/tabular'
@@ -176,4 +173,42 @@ let g:vim_markdown_frontmatter = 1
 let g:tex_conceal = ""
 let g:vim_markdown_conceal = 0
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
+Plug 'Yggdroot/LeaderF', { 'do': ':LeaderfInstallCExtension' }
+let g:Lf_Gtagsconf=expand('~/.gtags.conf')
+let g:Lf_WorkingDirectoryMode = 'AF'
+let g:Lf_RootMarkers = ['.project', '.git']
+let g:Lf_WindowPosition = 'popup'
+let g:Lf_PreviewInPopup = 1
+let g:Lf_PreviewResult = {'Function': 0, 'BufTag': 0 }
+let g:Lf_ShowDevIcons = 0
+let g:Lf_WildIgnore={ 'file':['*.lib', '*.a', '*.o', '*.d', '*.so', ],'dir':['tmp', '.git', 'api', 'attachments', 'images', 'img', 'download',  ]}
+
+" <leader>f 单独按下 → 文件搜索（需要 LeaderF 的 file 子命令）
+noremap <silent> <leader>ff :<C-U><C-R>=printf("Leaderf file %s", "")<CR><CR>
+noremap <silent> <leader>fb :<C-U><C-R>=printf("Leaderf buffer %s", "")<CR><CR>
+noremap <silent> <leader>fm :<C-U><C-R>=printf("Leaderf mru %s", "")<CR><CR>
+noremap <silent> <leader>ft :<C-U><C-R>=printf("Leaderf bufTag %s", "")<CR><CR>
+noremap <silent> <leader>fu :<C-U><C-R>=printf("Leaderf function %s", "")<CR><CR>
+
+"noremap <silent> <leader>fl :<C-U><C-R>=printf("Leaderf line %s", "")<CR><CR>
+
+let g:Lf_GtagsAutoGenerate = 1
+let g:Lf_Gtagslabel = 'native-pygments'
+noremap <leader>gr :<C-U><C-R>=printf("Leaderf! gtags -r %s --auto-jump", expand("<cword>"))<CR><CR>
+noremap <leader>gd :<C-U><C-R>=printf("Leaderf! gtags -d %s --auto-jump", expand("<cword>"))<CR><CR>
+
+let g:Lf_CursorBlink =1 
+let g:Lf_DefaultExternalTool = 'rg'
+nmap <unique> <leader>r0 <Plug>LeaderfRgPrompt
+nmap <unique> <leader>ra <Plug>LeaderfRgCwordLiteralNoBoundary
+nmap <unique> <leader>rb <Plug>LeaderfRgCwordLiteralBoundary
+
+"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
+Plug 'tpope/vim-surround'
+Plug 'tpope/vim-commentary'
+Plug 'tpope/vim-repeat'
+Plug 'tpope/vim-fugitive'
+set statusline+=\ %{FugitiveStatusline()}\ \|
+"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
+colorscheme gruvbox
 call plug#end()            " required
