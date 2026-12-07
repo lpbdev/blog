@@ -182,6 +182,7 @@ let g:Lf_PreviewInPopup = 1
 let g:Lf_PreviewResult = {'Function': 0, 'BufTag': 0 }
 let g:Lf_ShowDevIcons = 0
 let g:Lf_WildIgnore={ 'file':['*.lib', '*.a', '*.o', '*.d', '*.so', ],'dir':['tmp', '.git', 'api', 'attachments', 'images', 'img', 'download',  ]}
+let g:Lf_GtagsGutentags=1
 
 " <leader>f 单独按下 → 文件搜索（需要 LeaderF 的 file 子命令）
 noremap <silent> <leader>ff :<C-U><C-R>=printf("Leaderf file %s", "")<CR><CR>
