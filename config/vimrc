@@ -23,7 +23,7 @@ set fileencodings=utf-8,gbk,gb2312,gb18030,cp936,ucs-bom,big5,latin1 " 设置读
 
 set completeopt=menu,menuone,noselect,noinsert
 set autoindent          " 继承前一行的缩进方式，特别适用于多行注释
-set number              " 设置行号
+set number rnu             " 设置行号
 set nrformats=
 set hlsearch
 set incsearch           " 在搜索时，输入的词句的逐字符高亮（类似firefox的搜索）
@@ -34,6 +34,7 @@ set autoread
 set autowrite
 set nowrap
 set cursorline
+set showtabline=2
 
 set nofoldenable " 1. 启用折叠功能
 set foldmethod=manual
@@ -116,7 +117,7 @@ if executable('gtags-cscope') && executable('gtags')
     let g:gutentags_modules += ['gtags_cscope']
 endif
 
-let g:gutentags_ctags_exclude=['*.trace']
+let g:gutentags_ctags_exclude=['*.trace','SkyPlot']
 
 " 将自动生成的 ctags/gtags 文件全部放入 ~/.cache/tags 目录中，避免污染工程目录
 let g:gutentags_cache_dir = s:vim_cache.'/tags'
@@ -144,7 +145,7 @@ let g:ale_echo_msg_format = '[%linter%] %s [%severity%]'
 let g:ale_set_loclist = 1
 let g:ale_open_list = 0
 let g:ale_keep_list_window_open = 0
-let g:ale_lint_on_text_changed='never' "文件内容发生变化时不检查
+let g:ale_lint_on_text_changed='always' "文件内容发生变化时不检查
 let g:ale_lint_on_enter = 1  "打开文件时检查
 
 "使用clang对c和c++进行语法检查，对python使用pylint进行语法检查
